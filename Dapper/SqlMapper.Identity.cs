@@ -250,11 +250,19 @@ namespace Dapper
             /// </summary>
             /// <param name="other">The other <see cref="Identity"/> object to compare.</param>
             /// <returns>Whether the two are equal</returns>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public bool Equals(Identity? other)
             {
                 if (ReferenceEquals(this, other)) return true;
-                if (other is null) return false;
+#pragma warning disable CS0618 // Type or member is obsolete
+                if (other is null || hashCode != other.hashCode) return false;
+#pragma warning restore CS0618 // Type or member is obsolete
+                return EqualsCore(other);
+            }
 
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private bool EqualsCore(Identity other)
+            {
                 int typeCount;
 #pragma warning disable CS0618 // Type or member is obsolete
                 return gridIndex == other.gridIndex
