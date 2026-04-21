@@ -19,8 +19,7 @@ namespace Dapper
         /// <param name="type">Entity type</param>
         public DefaultTypeMap(Type type)
         {
-            if (type is null)
-                throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
 
             _fields = GetSettableFields(type);
             Properties = GetSettableProps(type);

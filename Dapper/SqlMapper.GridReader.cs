@@ -127,7 +127,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public IEnumerable<object> Read(Type type, bool buffered = true)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadImpl<object>(type, buffered);
             }
 
@@ -138,7 +138,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public object ReadFirst(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRow<object>(type, Row.First);
             }
 
@@ -149,7 +149,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public object? ReadFirstOrDefault(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRow<object>(type, Row.FirstOrDefault);
             }
 
@@ -160,7 +160,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public object ReadSingle(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRow<object>(type, Row.Single);
             }
 
@@ -171,7 +171,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public object? ReadSingleOrDefault(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRow<object>(type, Row.SingleOrDefault);
             }
 

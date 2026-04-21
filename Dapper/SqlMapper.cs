@@ -21,6 +21,9 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
+#if NET8_0_OR_GREATER
+using System.Collections.Frozen;
+#endif
 
 namespace Dapper
 {
@@ -168,7 +171,11 @@ namespace Dapper
                    select Tuple.Create(pair.Key, pair.Value);
         }
 
+#if NET8_0_OR_GREATER
+        private static FrozenDictionary<Type, TypeMapEntry> typeMap = null!;
+#else
         private static Dictionary<Type, TypeMapEntry> typeMap;
+#endif
 
         [Flags]
         internal enum TypeMapEntryFlags
@@ -201,7 +208,7 @@ namespace Dapper
 
         static SqlMapper()
         {
-            typeMap = new Dictionary<Type, TypeMapEntry>(41
+            var initialTypeMap = new Dictionary<Type, TypeMapEntry>(41
 #if NET6_0_OR_GREATER && DATEONLY
                 + 4 // {Date|Time}Only[?]
 #endif
@@ -255,6 +262,11 @@ namespace Dapper
                 [typeof(TimeOnly?)] = TypeMapEntry.DoNotSetFieldValue,
 #endif
             };
+#if NET8_0_OR_GREATER
+            typeMap = initialTypeMap.ToFrozenDictionary();
+#else
+            typeMap = initialTypeMap;
+#endif
             ResetTypeHandlers(false);
         }
 
@@ -268,7 +280,11 @@ namespace Dapper
         {
             lock (typeHandlersSyncLock)
             {
+#if NET8_0_OR_GREATER
+                typeHandlers = new Dictionary<Type, ITypeHandler>(0).ToFrozenDictionary();
+#else
                 typeHandlers = [];
+#endif
                 AddTypeHandlerCore(typeof(DataTable), new DataTableHandler(), clone);
                 AddTypeHandlerCore(typeof(XmlDocument), new XmlDocumentHandler(), clone);
                 AddTypeHandlerCore(typeof(XDocument), new XDocumentHandler(), clone);
@@ -311,8 +327,11 @@ namespace Dapper
 
         private static void SetTypeMap(Dictionary<Type, TypeMapEntry> value)
         {
+#if NET8_0_OR_GREATER
+            typeMap = value.ToFrozenDictionary();
+#else
             typeMap = value;
-
+#endif
             // this cache is predicated on the contents of the type-map; reset it
             lock (s_ReadViaGetFieldValueCache)
             {
@@ -367,7 +386,7 @@ namespace Dapper
 
         private static void AddTypeHandlerCore(Type type, ITypeHandler? handler, bool clone)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
 
             Type? secondary = null;
             if (type.IsValueType)
@@ -392,7 +411,11 @@ namespace Dapper
             {
                 if (typeHandlers.TryGetValue(type, out var oldValue) && handler == oldValue) return; // nothing to do
 
+#if NET8_0_OR_GREATER
+                var newCopy = new Dictionary<Type, ITypeHandler>((IEnumerable<KeyValuePair<Type, ITypeHandler>>)typeHandlers);
+#else
                 var newCopy = clone ? new Dictionary<Type, ITypeHandler>(typeHandlers) : typeHandlers;
+#endif
 
 #pragma warning disable 618
                 typeof(TypeHandlerCache<>).MakeGenericType(type).GetMethod(nameof(TypeHandlerCache<int>.SetHandler), BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [handler]);
@@ -411,7 +434,11 @@ namespace Dapper
                     newCopy[type] = handler;
                     if (secondary is not null) newCopy[secondary] = handler;
                 }
+#if NET8_0_OR_GREATER
+                typeHandlers = newCopy.ToFrozenDictionary();
+#else
                 typeHandlers = newCopy;
+#endif
             }
         }
 
@@ -422,7 +449,11 @@ namespace Dapper
         /// <param name="handler">The handler for the type <typeparamref name="T"/>.</param>
         public static void AddTypeHandler<T>(TypeHandler<T> handler) => AddTypeHandlerCore(typeof(T), handler, true);
 
+#if NET8_0_OR_GREATER
+        private static FrozenDictionary<Type, ITypeHandler> typeHandlers = null!;
+#else
         private static Dictionary<Type, ITypeHandler> typeHandlers;
+#endif
         private static readonly object typeHandlersSyncLock = new();
 
         internal const string LinqBinary = "System.Data.Linq.Binary";
@@ -947,7 +978,7 @@ namespace Dapper
         [System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "Grandfathered")]
         public static IEnumerable<object> Query(this IDbConnection cnn, Type type, string sql, object? param = null, IDbTransaction? transaction = null, bool buffered = true, int? commandTimeout = null, CommandType? commandType = null)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             var command = new CommandDefinition(sql, param, transaction, commandTimeout, commandType, buffered ? CommandFlags.Buffered : CommandFlags.None);
             var data = QueryImpl<object>(cnn, command, type);
             return command.Buffered ? data.ToList() : data;
@@ -971,7 +1002,7 @@ namespace Dapper
         [System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "Grandfathered")]
         public static object QueryFirst(this IDbConnection cnn, Type type, string sql, object? param = null, IDbTransaction? transaction = null, int? commandTimeout = null, CommandType? commandType = null)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             var command = new CommandDefinition(sql, param, transaction, commandTimeout, commandType, CommandFlags.None);
             return QueryRowImpl<object>(cnn, Row.First, ref command, type);
         }
@@ -994,7 +1025,7 @@ namespace Dapper
         [System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "Grandfathered")]
         public static object? QueryFirstOrDefault(this IDbConnection cnn, Type type, string sql, object? param = null, IDbTransaction? transaction = null, int? commandTimeout = null, CommandType? commandType = null)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             var command = new CommandDefinition(sql, param, transaction, commandTimeout, commandType, CommandFlags.None);
             return QueryRowImpl<object>(cnn, Row.FirstOrDefault, ref command, type);
         }
@@ -1017,7 +1048,7 @@ namespace Dapper
         [System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "Grandfathered")]
         public static object QuerySingle(this IDbConnection cnn, Type type, string sql, object? param = null, IDbTransaction? transaction = null, int? commandTimeout = null, CommandType? commandType = null)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             var command = new CommandDefinition(sql, param, transaction, commandTimeout, commandType, CommandFlags.None);
             return QueryRowImpl<object>(cnn, Row.Single, ref command, type);
         }
@@ -1040,7 +1071,7 @@ namespace Dapper
         [System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "Grandfathered")]
         public static object? QuerySingleOrDefault(this IDbConnection cnn, Type type, string sql, object? param = null, IDbTransaction? transaction = null, int? commandTimeout = null, CommandType? commandType = null)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             var command = new CommandDefinition(sql, param, transaction, commandTimeout, commandType, CommandFlags.None);
             return QueryRowImpl<object>(cnn, Row.SingleOrDefault, ref command, type);
         }
@@ -3198,7 +3229,7 @@ namespace Dapper
         /// <returns>Type map implementation, DefaultTypeMap instance if no override present</returns>
         public static ITypeMap GetTypeMap(Type type)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             var map = (ITypeMap?)_typeMaps[type];
             if (map is null)
             {
@@ -3227,8 +3258,7 @@ namespace Dapper
         /// <param name="map">Mapping rules implementation, null to remove custom map</param>
         public static void SetTypeMap(Type type, ITypeMap? map)
         {
-            if (type is null)
-                throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
 
             if (map is null || map is DefaultTypeMap)
             {
@@ -3289,7 +3319,7 @@ namespace Dapper
 
         private static LocalBuilder GetTempLocal(ILGenerator il, ref Dictionary<Type, LocalBuilder>? locals, Type type, bool initAndLoad)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ThrowHelper.ThrowIfNull(type);
             locals ??= [];
             if (!locals.TryGetValue(type, out LocalBuilder? found))
             {

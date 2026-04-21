@@ -18,8 +18,10 @@ namespace Dapper
         /// <param name="propertySelector">Property selector based on target type and DataReader column name</param>
         public CustomPropertyTypeMap(Type type, Func<Type, string, PropertyInfo> propertySelector)
         {
-            _type = type ?? throw new ArgumentNullException(nameof(type));
-            _propertySelector = propertySelector ?? throw new ArgumentNullException(nameof(propertySelector));
+            ThrowHelper.ThrowIfNull(type);
+            ThrowHelper.ThrowIfNull(propertySelector);
+            _type = type;
+            _propertySelector = propertySelector;
         }
 
         /// <summary>

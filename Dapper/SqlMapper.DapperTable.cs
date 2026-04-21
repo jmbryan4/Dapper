@@ -14,7 +14,8 @@ namespace Dapper
 
             public DapperTable(string[] fieldNames)
             {
-                this.fieldNames = fieldNames ?? throw new ArgumentNullException(nameof(fieldNames));
+                ThrowHelper.ThrowIfNull(fieldNames);
+                this.fieldNames = fieldNames;
 
                 fieldNameLookup = new Dictionary<string, int>(fieldNames.Length, StringComparer.Ordinal);
                 // if there are dups, we want the **first** key to be the "winner" - so iterate backwards
@@ -32,12 +33,20 @@ namespace Dapper
 
             internal int AddField(string name)
             {
-                if (name is null) throw new ArgumentNullException(nameof(name));
-                if (fieldNameLookup.ContainsKey(name)) throw new InvalidOperationException("Field already exists: " + name);
+                ThrowHelper.ThrowIfNull(name);
                 int oldLen = fieldNames.Length;
                 Array.Resize(ref fieldNames, oldLen + 1); // yes, this is sub-optimal, but this is not the expected common case
                 fieldNames[oldLen] = name;
+#if NET5_0_OR_GREATER
+                if (!fieldNameLookup.TryAdd(name, oldLen))
+                {
+                    Array.Resize(ref fieldNames, oldLen);
+                    throw new InvalidOperationException("Field already exists: " + name);
+                }
+#else
+                if (fieldNameLookup.ContainsKey(name)) throw new InvalidOperationException("Field already exists: " + name);
                 fieldNameLookup[name] = oldLen;
+#endif
                 return oldLen;
             }
 

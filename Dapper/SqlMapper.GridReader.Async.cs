@@ -51,7 +51,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public Task<IEnumerable<object>> ReadAsync(Type type, bool buffered = true)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadAsyncImpl<object>(type, buffered);
             }
 
@@ -62,7 +62,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public Task<object> ReadFirstAsync(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRowAsyncImpl<object>(type, Row.First);
             }
 
@@ -73,7 +73,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public Task<object?> ReadFirstOrDefaultAsync(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRowAsyncImpl<object?>(type, Row.FirstOrDefault);
             }
 
@@ -84,7 +84,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public Task<object> ReadSingleAsync(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRowAsyncImpl<object>(type, Row.Single);
             }
 
@@ -95,7 +95,7 @@ namespace Dapper
             /// <exception cref="ArgumentNullException"><paramref name="type"/> is <c>null</c>.</exception>
             public Task<object?> ReadSingleOrDefaultAsync(Type type)
             {
-                if (type is null) throw new ArgumentNullException(nameof(type));
+                ThrowHelper.ThrowIfNull(type);
                 return ReadRowAsyncImpl<object?>(type, Row.SingleOrDefault);
             }
 

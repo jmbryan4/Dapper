@@ -16,8 +16,10 @@ namespace Dapper
 
             public DapperRow(DapperTable table, object?[] values)
             {
-                this.table = table ?? throw new ArgumentNullException(nameof(table));
-                this.values = values ?? throw new ArgumentNullException(nameof(values));
+                ThrowHelper.ThrowIfNull(table);
+                ThrowHelper.ThrowIfNull(values);
+                this.table = table;
+                this.values = values;
             }
 
             private sealed class DeadValue
@@ -170,7 +172,7 @@ namespace Dapper
 
             private object? SetValue(string key, object? value, bool isAdd)
             {
-                if (key is null) throw new ArgumentNullException(nameof(key));
+                ThrowHelper.ThrowIfNull(key);
                 int index = table.IndexOfName(key);
                 if (index < 0)
                 {

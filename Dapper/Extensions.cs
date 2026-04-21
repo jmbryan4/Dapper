@@ -12,7 +12,7 @@ namespace Dapper
         internal static Task<TTo> CastResult<TFrom, TTo>(this Task<TFrom> task)
             where TFrom : TTo
         {
-            if (task is null) throw new ArgumentNullException(nameof(task));
+            ThrowHelper.ThrowIfNull(task);
 
             if (task.Status == TaskStatus.RanToCompletion)
                 return Task.FromResult((TTo)task.Result);

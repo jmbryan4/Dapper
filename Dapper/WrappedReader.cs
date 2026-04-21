@@ -218,7 +218,8 @@ namespace Dapper
         public WrappedBasicReader(IDataReader reader)
         {
             Debug.Assert(reader is not DbDataReader); // or we wouldn't be here!
-            _reader = reader ?? throw new ArgumentNullException(nameof(reader));
+            ThrowHelper.ThrowIfNull(reader);
+            _reader = reader;
         }
 
         public override bool HasRows => true; // have to assume that we do
